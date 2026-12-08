@@ -19,6 +19,7 @@ import {
   renderSitemap,
   resolveSiteOrigin,
 } from "./lib/seo.mjs";
+import { lastCommitDate } from "./lib/git-dates.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = __dirname;
@@ -80,6 +81,18 @@ function copyPublic() {
 
 const DEFAULT_LOCALE = LOCALES[0];
 
+/** Sources whose changes alter the visible content of a locale page. */
+const SHARED_CONTENT_SOURCES = ["templates", "data", "public/images"];
+
+function lastmodByLocale() {
+  return Object.fromEntries(
+    LOCALES.map((code) => [
+      code,
+      lastCommitDate(ROOT, [`locales/${code}.json`, ...SHARED_CONTENT_SOURCES]),
+    ]),
+  );
+}
+
 function writeRootLocaleRedirect(toAbsoluteUrl) {
   const html = renderTemplate(readFile("templates/root-redirect.html"), {
     defaultLocale: DEFAULT_LOCALE,
@@ -92,7 +105,7 @@ function writeCrawlerFiles(toAbsoluteUrl) {
   const distDir = path.join(ROOT, "dist");
   fs.writeFileSync(
     path.join(distDir, "sitemap.xml"),
-    renderSitemap(LOCALES, DEFAULT_LOCALE, toAbsoluteUrl),
+    renderSitemap(LOCALES, DEFAULT_LOCALE, toAbsoluteUrl, lastmodByLocale()),
   );
   fs.writeFileSync(path.join(distDir, "robots.txt"), renderRobotsTxt(toAbsoluteUrl));
 }
